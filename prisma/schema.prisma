@@ -1,0 +1,92 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  username  String    @unique
+  password  String
+  role      String    // 'customer' 或 'merchant'
+  createdAt DateTime  @default(now())
+
+  products  Product[]
+  orders    Order[]
+  addresses Address[]
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String
+  products Product[]
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String
+  price       Float
+  stock       Int
+  imageUrl    String
+  createdAt   DateTime @default(now())
+
+  categoryId  Int
+  category    Category @relation(fields: [categoryId], references: [id])
+
+  merchantId  Int
+  merchant    User     @relation(fields: [merchantId], references: [id])
+
+  orderItems  OrderItem[]
+}
+
+model Address {
+  id         Int     @id @default(autoincrement())
+  receiver   String
+  phone      String
+  province   String
+  city       String
+  detail     String
+  isDefault  Boolean @default(false)
+
+  userId     Int
+  user       User    @relation(fields: [userId], references: [id])
+
+  orders     Order[]
+}
+
+model Order {
+  id          Int      @id @default(autoincrement())
+  totalAmount Float
+  status      String   @default("pending")
+  createdAt   DateTime @default(now())
+
+  customerId  Int
+  customer    User     @relation(fields: [customerId], references: [id])
+
+  addressId   Int
+  address     Address  @relation(fields: [addressId], references: [id])
+
+  items       OrderItem[]
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  quantity  Int
+  price     Float
+
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id])
+
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+}
